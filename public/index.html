@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WM-2 — Web to Markdown</title>
+<style>
+  :root { color-scheme: light dark; --bg:#0f1115; --card:#171b22; --text:#e8ebf0; --muted:#9aa4b2; --accent:#4da3ff; --border:#2a303b; }
+  @media (prefers-color-scheme: light) { :root { --bg:#f6f7f9; --card:#fff; --text:#161a20; --muted:#5b6572; --border:#dde2ea; } }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.55 system-ui, sans-serif; background:var(--bg); color:var(--text); }
+  main { max-width: 920px; margin: 0 auto; padding: 28px 18px 60px; }
+  h1 { margin:0 0 4px; font-size:28px; } .sub { color:var(--muted); margin:0 0 22px; }
+  .card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:18px; margin-bottom:16px; }
+  label { display:block; font-weight:600; margin-bottom:6px; }
+  input[type=url], textarea { width:100%; padding:10px 12px; border:1px solid var(--border); border-radius:9px; background:transparent; color:var(--text); font:inherit; }
+  textarea { min-height:110px; font-family:ui-monospace, monospace; font-size:13px; }
+  button { margin-top:12px; padding:10px 18px; border:0; border-radius:9px; background:var(--accent); color:#fff; font:inherit; font-weight:600; cursor:pointer; }
+  button:disabled { opacity:.55; cursor:wait; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+  .meta { color:var(--muted); font-size:13px; margin:10px 0; }
+  pre { white-space:pre-wrap; word-break:break-word; background:rgba(127,140,160,.12); border-radius:10px; padding:14px; max-height:560px; overflow:auto; font-size:13.5px; }
+  .error { color:#e5534b; }
+</style>
+</head>
+<body>
+<main>
+  <h1>WM-2</h1>
+  <p class="sub">Turn a web page into clean, LLM-ready Markdown. robots.txt is respected; JavaScript-rendered content is not executed.</p>
+
+  <section class="card">
+    <label for="url">Page URL</label>
+    <input id="url" type="url" placeholder="https://example.com/article">
+    <div class="row">
+      <button id="scrape">Scrape to Markdown</button>
+      <button id="map" type="button">Map site URLs</button>
+      <label style="margin:0;font-weight:400"><input id="full" type="checkbox"> full page (keep header/footer)</label>
+    </div>
+  </section>
+
+  <section class="card">
+    <label for="html">…or paste HTML</label>
+    <textarea id="html" placeholder="&lt;main&gt;&lt;h1&gt;Hello&lt;/h1&gt;&lt;p&gt;World&lt;/p&gt;&lt;/main&gt;"></textarea>
+    <button id="convert">Convert HTML</button>
+  </section>
+
+  <section class="card" id="outCard" hidden>
+    <div class="row" style="justify-content:space-between">
+      <strong id="outTitle">Result</strong>
+      <button id="copy" type="button" style="margin:0">Copy</button>
+    </div>
+    <p class="meta" id="outMeta"></p>
+    <pre id="out"></pre>
+  </section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+async function post(path, body) {
+  const r = await fetch(path, { method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify(body) });
+  const data = await r.json();
+  if (!r.ok) throw new Error(data.error || ('HTTP ' + r.status));
+  return data;
+}
+function show(title, meta, text) {
+  $('outCard').hidden = false;
+  $('outTitle').textContent = title;
+  $('outMeta').textContent = meta;
+  $('out').textContent = text;
+  $('out').className = '';
+}
+function fail(e) { show('Error', '', String(e.message || e)); $('out').className = 'error'; }
+async function busy(btn, fn) { btn.disabled = true; try { await fn(); } catch (e) { fail(e); } finally { btn.disabled = false; } }
+
+$('scrape').onclick = e => busy(e.target, async () => {
+  const r = await post('/api/scrape', { url: $('url').value.trim(), fullPage: $('full').checked });
+  if (r.blockedByRobots) return show('Blocked', 'robots.txt disallows this page', '');
+  show(r.metadata.title || 'Markdown', `${r.stats.words} words · ~${r.stats.estimatedTokens} tokens · ${r.links.length} links`, r.markdown);
+});
+$('map').onclick = e => busy(e.target, async () => {
+  const r = await post('/api/map', { url: $('url').value.trim() });
+  show('Site map', r.urls.length + ' URLs', r.urls.join('\n'));
+});
+$('convert').onclick = e => busy(e.target, async () => {
+  const r = await post('/api/convert', { html: $('html').value, fullPage: $('full').checked });
+  show(r.metadata.title || 'Markdown', `${r.stats.words} words · ~${r.stats.estimatedTokens} tokens · ${r.links.length} links`, r.markdown);
+});
+$('copy').onclick = () => navigator.clipboard.writeText($('out').textContent);
+</script>
+</body>
+</html>
