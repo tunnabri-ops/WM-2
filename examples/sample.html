@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <title>Shipping Clean Data to Agents</title>
+  <meta name="description" content="Why clean Markdown beats raw HTML for LLM context.">
+  <link rel="canonical" href="/blog/post">
+</head>
+<body>
+  <header><nav><a href="/">Home</a> <a href="/pricing">Pricing</a></nav></header>
+  <main>
+    <article>
+      <h1>Shipping Clean Data to Agents</h1>
+      <p>Raw HTML wastes tokens on <strong>menus</strong>, banners and scripts. Clean <em>Markdown</em> keeps the meaning.</p>
+      <h2>What to keep</h2>
+      <ul>
+        <li>Headings and paragraphs</li>
+        <li>Links like <a href="/docs">the docs</a></li>
+        <li>Tables and code</li>
+      </ul>
+      <table>
+        <tr><th>Format</th><th>Tokens</th></tr>
+        <tr><td>Raw HTML</td><td>12,400</td></tr>
+        <tr><td>Markdown</td><td>2,100</td></tr>
+      </table>
+      <pre><code class="language-js">const md = convert(html);</code></pre>
+      <blockquote><p>Context is a budget. Spend it on content.</p></blockquote>
+      <p><img src="/img/chart.png" alt="Token chart"></p>
+    </article>
+  </main>
+  <footer>Copyright nobody. <a href="/privacy">Privacy</a></footer>
+  <script>console.log('noise')</script>
+</body>
+</html>
