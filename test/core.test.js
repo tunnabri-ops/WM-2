@@ -133,3 +133,8 @@ test('empty and junk input do not crash', () => {
   assert.equal(core.convert('', '').markdown, '');
   assert.equal(typeof core.convert('<<<not html>>>', '').markdown, 'string');
 });
+
+test('stats reports zero reading time for empty markdown', () => {
+  assert.deepEqual(core.stats(''), { characters: 0, words: 0, readingMinutes: 0, estimatedTokens: 0 });
+  assert.equal(core.stats('one two three').readingMinutes, 1);
+});

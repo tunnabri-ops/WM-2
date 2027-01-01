@@ -217,7 +217,7 @@ function extractImages(html, baseUrl) {
 function stats(markdown) {
   const text = String(markdown || '');
   const words = (text.match(/\S+/g) || []).length;
-  return { characters: text.length, words, readingMinutes: Math.max(1, Math.round(words / 200)), estimatedTokens: Math.ceil(text.length / 4) };
+  return { characters: text.length, words, readingMinutes: words ? Math.max(1, Math.round(words / 200)) : 0, estimatedTokens: Math.ceil(text.length / 4) };
 }
 function convert(html, baseUrl, options) {
   const metadata = extractMetadata(html, baseUrl);
