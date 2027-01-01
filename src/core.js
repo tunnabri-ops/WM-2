@@ -94,17 +94,20 @@ function mainContent(html) {
   return body ? body[1] : h;
 }
 
+// Parentheses or spaces in a URL would end the Markdown link early.
+const mdUrl = u => u.replace(/ /g, '%20').replace(/\(/g, '%28').replace(/\)/g, '%29');
+const mdText = t => t.replace(/([\[\]])/g, '\\$1');
 function inline(html, base) {
   let s = String(html || '');
   s = s.replace(/<img\b[^>]*>/gi, tag => {
     const src = imageSrc(tag, base);
     const alt = attr(tag, 'alt');
-    return src ? `![${alt.replace(/[\[\]]/g, '')}](${src})` : '';
+    return src ? `![${mdText(alt)}](${mdUrl(src)})` : '';
   });
   s = s.replace(/<a\b([^>]*)>([\s\S]*?)<\/a\s*>/gi, (_, attrs, inner) => {
     const href = absolutize(attr('<a' + attrs + '>', 'href'), base);
     const text = inline(inner, base).trim() || href;
-    return href && !href.startsWith('#') ? `[${text}](${href})` : text;
+    return href && !href.startsWith('#') ? `[${mdText(text)}](${mdUrl(href)})` : text;
   });
   s = s.replace(/<(strong|b)\b[^>]*>([\s\S]*?)<\/\1\s*>/gi, (_, _t, i) => { const t = inline(i, base).trim(); return t ? `**${t}**` : ''; });
   s = s.replace(/<(em|i)\b[^>]*>([\s\S]*?)<\/\1\s*>/gi, (_, _t, i) => { const t = inline(i, base).trim(); return t ? `*${t}*` : ''; });

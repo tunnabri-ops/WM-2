@@ -147,3 +147,10 @@ test('srcset-only images are converted and listed once', () => {
   assert.match(r.markdown, /!\[A\]\(https:\/\/example\.com\/a-400\.jpg\)/);
   assert.deepEqual(r.images, [{ src: 'https://example.com/a-400.jpg', alt: 'A' }]);
 });
+
+test('link text brackets and URL parentheses stay valid markdown', () => {
+  const html = '<main><p><a href="https://example.com/a_(b)">see [docs]</a> ' +
+    'word '.repeat(30) + '</p></main>';
+  const md = core.htmlToMarkdown(html, 'https://example.com/');
+  assert.match(md, /\[see \\\[docs\\\]\]\(https:\/\/example\.com\/a_%28b%29\)/);
+});
