@@ -138,3 +138,12 @@ test('stats reports zero reading time for empty markdown', () => {
   assert.deepEqual(core.stats(''), { characters: 0, words: 0, readingMinutes: 0, estimatedTokens: 0 });
   assert.equal(core.stats('one two three').readingMinutes, 1);
 });
+
+test('srcset-only images are converted and listed once', () => {
+  const html = '<main><p>' + 'word '.repeat(30) + '</p>' +
+    '<img srcset="/a-400.jpg 400w, /a-800.jpg 800w" alt="A">' +
+    '<img src="/a-400.jpg" alt="A again"></main>';
+  const r = core.convert(html, 'https://example.com/post');
+  assert.match(r.markdown, /!\[A\]\(https:\/\/example\.com\/a-400\.jpg\)/);
+  assert.deepEqual(r.images, [{ src: 'https://example.com/a-400.jpg', alt: 'A' }]);
+});

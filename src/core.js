@@ -28,6 +28,14 @@ function absolutize(href, base) {
   if (/^(mailto:|tel:)/i.test(href)) return href;
   try { return base ? new URL(href, base).href : new URL(href).href; } catch { return href; }
 }
+function imageSrc(tag, base) {
+  const direct = attr(tag, 'src') || attr(tag, 'data-src');
+  if (direct) return absolutize(direct, base);
+  // Responsive images often carry only srcset; take the first candidate.
+  const srcset = attr(tag, 'srcset') || attr(tag, 'data-srcset');
+  const first = srcset.split(',')[0].trim().split(/\s+/)[0];
+  return first ? absolutize(first, base) : '';
+}
 function normalizeUrl(u) {
   try {
     const url = new URL(u);
@@ -89,7 +97,7 @@ function mainContent(html) {
 function inline(html, base) {
   let s = String(html || '');
   s = s.replace(/<img\b[^>]*>/gi, tag => {
-    const src = absolutize(attr(tag, 'src') || attr(tag, 'data-src'), base);
+    const src = imageSrc(tag, base);
     const alt = attr(tag, 'alt');
     return src ? `![${alt.replace(/[\[\]]/g, '')}](${src})` : '';
   });
@@ -208,9 +216,10 @@ function extractLinks(html, baseUrl) {
 }
 function extractImages(html, baseUrl) {
   const out = [];
+  const seen = new Set();
   for (const tag of String(html || '').match(/<img\b[^>]*>/gi) || []) {
-    const src = absolutize(attr(tag, 'src') || attr(tag, 'data-src'), baseUrl);
-    if (src) out.push({ src, alt: attr(tag, 'alt') });
+    const src = imageSrc(tag, baseUrl);
+    if (src && !seen.has(src)) { seen.add(src); out.push({ src, alt: attr(tag, 'alt') }); }
   }
   return out;
 }
